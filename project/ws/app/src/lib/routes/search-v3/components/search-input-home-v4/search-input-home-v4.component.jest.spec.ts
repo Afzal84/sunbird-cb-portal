@@ -3,7 +3,7 @@ import { join } from 'path'
 import { of, Subject } from 'rxjs'
 import { ActivatedRoute, Router } from '@angular/router'
 import { ElementRef, inject } from '@angular/core'
-import { ConfigurationsService, DomainConfService } from '@sunbird-cb/utils-v2'
+import { ConfigurationsService, DomainConfService, SearchJourneyService, TelemetryService } from '@sunbird-cb/utils-v2'
 import { ContentDictionaryService, WidgetContentLibService } from '@sunbird-cb/consumption'
 import { SearchServService } from '../../../search/services/search-serv.service'
 import { GbSearchService } from '../../services/gb-search.service'
@@ -78,6 +78,8 @@ describe('SearchInputHomeV4Component (No TestBed)', () => {
   let mockMobileAppsSvc: any
   let mockDomainConfSvc: any
   let mockContentDictionarySvc: any
+  let mockTelemetrySvc: any
+  let mockSearchJourneySvc: any
   let queryParamMapSubject: Subject<any>
 
   const createComponent = () => new SearchInputHomeV4Component()
@@ -153,6 +155,14 @@ describe('SearchInputHomeV4Component (No TestBed)', () => {
       isSearchCategoryEnabled: jest.fn().mockReturnValue(true),
     }
 
+    mockTelemetrySvc = {
+      raiseInteractWithEnv: jest.fn(),
+    }
+
+    mockSearchJourneySvc = {
+      getCdata: jest.fn().mockReturnValue({ id: 'journey-1', type: 'global-search' }),
+    }
+
     ;(inject as unknown as jest.Mock).mockImplementation((token: any) => {
       if (token === ActivatedRoute) { return mockActivatedRoute }
       if (token === Router) { return mockRouter }
@@ -164,6 +174,8 @@ describe('SearchInputHomeV4Component (No TestBed)', () => {
       if (token === MobileAppsService) { return mockMobileAppsSvc }
       if (token === DomainConfService) { return mockDomainConfSvc }
       if (token === ContentDictionaryService) { return mockContentDictionarySvc }
+      if (token === TelemetryService) { return mockTelemetrySvc }
+      if (token === SearchJourneyService) { return mockSearchJourneySvc }
       return undefined
     })
 
@@ -485,12 +497,56 @@ describe('SearchInputHomeV4Component (No TestBed)', () => {
       component.submitSearch()
       expect(updateSpy).not.toHaveBeenCalled()
     })
+
+    it('raises the search interact with the corrected query after the search completes', async () => {
+      jest.spyOn(component, 'updateQuery').mockImplementation(async () => {
+        component.responseNlpQuery.set('AI')
+      })
+      component.selectedSearchCategory.set([SearchCategory.Courses, SearchCategory.Events])
+      component.queryControl.setValue(' ai ')
+      await component.submitSearch()
+      expect(mockTelemetrySvc.raiseInteractWithEnv).toHaveBeenCalledWith(
+        { type: 'click', id: 'search', pageid: '/app/globalsearch' },
+        { id: 'AI', type: 'search-query-corrected', rollup: { l1: 'ai' } },
+        'Search',
+        [SearchCategory.Courses, SearchCategory.Events],
+        [{ id: 'journey-1', type: 'global-search' }],
+      )
+    })
+
+    it('raises the search interact as not corrected when nlp returns no keyword', async () => {
+      jest.spyOn(component, 'updateQuery').mockResolvedValue(undefined)
+      component.queryControl.setValue('java')
+      await component.submitSearch()
+      expect(mockTelemetrySvc.raiseInteractWithEnv.mock.calls[0][1]).toEqual(
+        { id: 'java', type: 'search-query-not-corrected', rollup: { l1: 'java' } }
+      )
+    })
+
+    it('raises the search interact only after the navigation resolves', async () => {
+      let resolveNavigation: (value: boolean) => void = () => { }
+      mockRouter.navigate.mockReturnValue(new Promise<boolean>(resolve => { resolveNavigation = resolve }))
+      jest.spyOn(component, 'searchInNLP').mockResolvedValue(undefined)
+      component.queryControl.setValue('java')
+      const submitted = component.submitSearch()
+      await Promise.resolve()
+      expect(mockTelemetrySvc.raiseInteractWithEnv).not.toHaveBeenCalled()
+      resolveNavigation(true)
+      await submitted
+      expect(mockTelemetrySvc.raiseInteractWithEnv).toHaveBeenCalledTimes(1)
+    })
+
+    it('does not raise the search interact for blank text', async () => {
+      component.queryControl.setValue('   ')
+      await component.submitSearch()
+      expect(mockTelemetrySvc.raiseInteractWithEnv).not.toHaveBeenCalled()
+    })
   })
 
   describe('updateQuery', () => {
     it('runs nlp search then processes the search text', async () => {
       const nlpSpy = jest.spyOn(component, 'searchInNLP').mockResolvedValue(undefined)
-      const processSpy = jest.spyOn(component, 'processSearchText').mockImplementation(() => { })
+      const processSpy = jest.spyOn(component, 'processSearchText').mockResolvedValue(true)
       await component.updateQuery('angular')
       expect(nlpSpy).toHaveBeenCalledWith('angular')
       expect(processSpy).toHaveBeenCalledWith('angular')
@@ -498,14 +554,14 @@ describe('SearchInputHomeV4Component (No TestBed)', () => {
 
     it('still processes the search text when nlp search rejects', async () => {
       jest.spyOn(component, 'searchInNLP').mockRejectedValue(new Error('nlp failed'))
-      const processSpy = jest.spyOn(component, 'processSearchText').mockImplementation(() => { })
+      const processSpy = jest.spyOn(component, 'processSearchText').mockResolvedValue(true)
       await component.updateQuery('angular')
       expect(processSpy).toHaveBeenCalledWith('angular')
     })
 
     it('processes an empty query without calling nlp search', async () => {
       const nlpSpy = jest.spyOn(component, 'searchInNLP')
-      const processSpy = jest.spyOn(component, 'processSearchText').mockImplementation(() => { })
+      const processSpy = jest.spyOn(component, 'processSearchText').mockResolvedValue(true)
       await component.updateQuery('')
       expect(nlpSpy).not.toHaveBeenCalled()
       expect(processSpy).toHaveBeenCalledWith('')

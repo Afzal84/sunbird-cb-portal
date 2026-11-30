@@ -139,6 +139,7 @@ describe('RootComponent', () => {
       events: routerEvents.asObservable(),
       navigate: jest.fn().mockReturnValue(Promise.resolve(true)),
       navigateByUrl: jest.fn(),
+      currentNavigation: jest.fn().mockReturnValue(null),
       url: '/page/home',
     }
     mockRoute = {
@@ -1204,6 +1205,19 @@ describe('RootComponent', () => {
       emitEnd('/app/toc/do_other/overview?batchId=b1')
       expect(mockSearchJourneySvc.getCdataForContent).toHaveBeenCalledWith('do_other')
       expect(mockTelemetrySvc.impression).toHaveBeenCalledWith({ pageContext: { pageId: 'home', module: 'home' } }, '')
+    })
+
+    it('should not raise an impression for a navigation marked to skip it', () => {
+      mockRouter.currentNavigation.mockReturnValue({ extras: { info: { skipImpression: true } } })
+      emitEnd('/app/toc/do_clicked/overview?batchId=b1')
+      expect(mockTelemetrySvc.impression).not.toHaveBeenCalled()
+      expect(mockUtilitySvc.setRouteData).toHaveBeenCalled()
+    })
+
+    it('should raise the impression for a navigation with other info', () => {
+      mockRouter.currentNavigation.mockReturnValue({ extras: { info: { other: true } } })
+      emitEnd('/app/toc/do_clicked/overview')
+      expect(mockTelemetrySvc.impression).toHaveBeenCalledTimes(1)
     })
 
     it('should treat an identical corrected query as not corrected', () => {
