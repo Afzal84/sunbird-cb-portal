@@ -25,7 +25,7 @@ import { MatCheckboxChange, MatCheckboxModule } from '@angular/material/checkbox
 import { MatDividerModule } from '@angular/material/divider'
 import { TranslateModule } from '@ngx-translate/core'
 
-import { ConfigurationsService, DomainConfService } from '@sunbird-cb/utils-v2'
+import { ConfigurationsService, DomainConfService, SearchJourneyService, TelemetryService } from '@sunbird-cb/utils-v2'
 import { debounceTime, distinctUntilChanged, forkJoin, lastValueFrom, Subscription } from 'rxjs'
 import { SearchServService } from '../../../search/services/search-serv.service'
 import { GbSearchService } from '../../services/gb-search.service'
@@ -146,6 +146,8 @@ export class SearchInputHomeV4Component implements OnInit, OnDestroy {
   private mobileAppsService = inject(MobileAppsService);
   private domainConfSvc = inject(DomainConfService)
   private contentDictionarySvc = inject(ContentDictionaryService);
+  private telemetrySvc = inject(TelemetryService);
+  private searchJourneySvc = inject(SearchJourneyService);
 
   @HostListener('document:click', ['$event'])
   onClickOutside(event: Event) {
@@ -294,24 +296,41 @@ export class SearchInputHomeV4Component implements OnInit, OnDestroy {
     this.submitSearch()
   }
 
-  submitSearch() {
+  async submitSearch() {
     const query = this.trimmedQuery
     if (query.length > 0) {
-      this.updateQuery(query)
+      await this.updateQuery(query)
+      this.raiseSearchTelemetry(query)
     }
+  }
+
+  private raiseSearchTelemetry(query: string) {
+    const correctedQuery = this.responseNlpQuery()
+    const isCorrected = !!(correctedQuery && correctedQuery !== query)
+    this.telemetrySvc.raiseInteractWithEnv(
+      {
+        type: 'click',
+        id: 'search',
+        pageid: '/app/globalsearch',
+      },
+      {
+        id: correctedQuery || query,
+        type: isCorrected ? 'search-query-corrected' : 'search-query-not-corrected',
+        rollup: { l1: query },
+      },
+      'Search',
+      this.selectedSearchCategory(),
+      [this.searchJourneySvc.getCdata()],
+    )
   }
 
   async updateQuery(query: string) {
     if (query && query.length) {
       await this.searchInNLP(query)
-        .then(() => {
-          this.processSearchText(query)
-        })
-        .catch(() => {
-          this.processSearchText(query)
-        })
+        .then(() => this.processSearchText(query))
+        .catch(() => this.processSearchText(query))
     } else {
-      this.processSearchText(query)
+      await this.processSearchText(query)
     }
   }
 
@@ -629,14 +648,16 @@ export class SearchInputHomeV4Component implements OnInit, OnDestroy {
     }
     const searchRoute = this.getGlobalSearchRoute()
     const mergeQueryParams = window.location.pathname === searchRoute
+    let navigation: Promise<boolean>
     if (this.ref() === 'home') {
       this.closed.emit(false)
-      this.router.navigate([searchRoute], mergeQueryParams ? navigationExtras : { queryParams })
+      navigation = this.router.navigate([searchRoute], mergeQueryParams ? navigationExtras : { queryParams })
     } else {
-      this.router.navigate([], { ...navigationExtras, relativeTo: this.activated.parent })
+      navigation = this.router.navigate([], { ...navigationExtras, relativeTo: this.activated.parent })
     }
     localStorage.removeItem('activeRoute')
     this.openSearchTemplate.set(false)
+    return navigation
   }
 
   clearSearchText() {
