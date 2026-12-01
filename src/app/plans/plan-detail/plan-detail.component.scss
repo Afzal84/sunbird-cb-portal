@@ -122,6 +122,11 @@
     &__rail {
       flex: 1 1 auto;
       width: 100%;
+      align-items: center;
+
+      .plan-panel {
+        width: 100%;
+      }
     }
 
     /* The pinned three-track grid would overflow here, so go back to as many as fit. */
@@ -131,10 +136,32 @@
       justify-content: center;
     }
   }
+
+  @media (max-width: 599.98px) {
+    &__title-row {
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    &__heading {
+      font-size: 18px;
+      overflow-wrap: anywhere;
+    }
+
+    &__body {
+      gap: 20px;
+    }
+
+    &__rail .plan-panel {
+      width: 254px;
+      max-width: 100%;
+    }
+  }
 }
 
 /* ── Progress panel ─────────────────────────────────────────── */
 .plan-panel {
+  box-sizing: border-box;
   padding: 16px;
   border: 1px solid var(--border-strong);
   border-radius: 10px;
