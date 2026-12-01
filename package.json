@@ -61,7 +61,7 @@
     "@sunbird-cb/notification": "0.0.6-ang-17-20",
     "@sunbird-cb/rain-dashboards": "0.0.1-ang-17-20",
     "@sunbird-cb/resolver-v2": "0.0.1-ang-17-20",
-    "@sunbird-cb/toc": "0.2.12-cbrelease-4.8.42",
+    "@sunbird-cb/toc": "0.2.13-cbrelease-4.8.42",
     "@sunbird-cb/utils-v2": "0.1.2-cbrelease-4.8.42",
     "@types/file-saver": "^2.0.1",
     "@types/jest": "29.5.13",
