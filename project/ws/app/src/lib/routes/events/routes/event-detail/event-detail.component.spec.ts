@@ -641,4 +641,18 @@ describe('EventDetailComponent', () => {
       expect(component.certificateDisabled).toBe(hidden)
     })
   })
+
+  describe('isCertificateRequired', () => {
+    it.each(['yes', 'YES', ' Yes '])('returns true for %p', certificateRequired => {
+      component.eventData = { certificateRequired }
+
+      expect(component.isCertificateRequired).toBe(true)
+    })
+
+    it.each(['no', '', undefined, null, true])('returns false for %p', certificateRequired => {
+      component.eventData = { certificateRequired }
+
+      expect(component.isCertificateRequired).toBe(false)
+    })
+  })
 })

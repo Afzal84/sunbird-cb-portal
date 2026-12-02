@@ -216,7 +216,7 @@
             <!-- *ngIf="(content?.completionStatus === 2 || content?.certificateObj?.certId) && !fromMarketPlace" -->
             <ng-container>
               <!-- certificateDisabled: event types listed in the page config's disableCertificateEventTypes (e.g. Workshop) -->
-              <div class="certificate-container" *ngIf="!skeletonLoader && (enrolledEvent?.status > 1 && pastEvent) && !certificateDisabled">
+              <div class="certificate-container" *ngIf="!skeletonLoader && (enrolledEvent?.status > 1 && pastEvent) && !certificateDisabled && isCertificateRequired">
                 <div class="flex flex-row earned-certificate-container">
                   <div class="ribbon"></div>
                   <div class="certificate-background">
@@ -230,7 +230,7 @@
                 </div>
               </div>
 
-              <div class="mobile-certificate-container" *ngIf="!skeletonLoader  && (enrolledEvent?.status > 1 && pastEvent) && !certificateDisabled">
+              <div class="mobile-certificate-container" *ngIf="!skeletonLoader  && (enrolledEvent?.status > 1 && pastEvent) && !certificateDisabled && isCertificateRequired">
                 <div class="earned-certificate-container">
                   <div class="flex flex-row">
                     <div class="ribbon"></div>
