@@ -213,9 +213,6 @@ export class EventDetailComponent implements OnInit {
       if (this.eventData.competencies_v6) {
         this.loadCompetencies()
       }
-      /* tslint:disable */
-      console.log(this.eventSvc)
-      /* tslint:enable */
       const creatordata = this.eventData.creatorDetails
       const str = creatordata.replace(/\\/g, '')
       if (str.length > 0) {
