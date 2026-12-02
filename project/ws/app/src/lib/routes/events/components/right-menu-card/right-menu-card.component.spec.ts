@@ -1,8 +1,15 @@
+import { inject } from '@angular/core'
 import { RightMenuCardComponent } from './right-menu-card.component'
+
+jest.mock('@angular/core', () => ({
+  ...jest.requireActual('@angular/core'),
+  inject: jest.fn(),
+}))
 
 jest.mock('@sunbird-cb/utils-v2', () => ({
   ConfigurationsService: class ConfigurationsService {},
   EventService: class EventService {},
+  SearchJourneyService: class SearchJourneyService {},
   WsEvents: {
     EnumInteractTypes: { CLICK: 'CLICK' },
     EnumTelemetrymodules: { EVENTS: 'EVENTS' },
@@ -21,6 +28,9 @@ describe('RightMenuCardComponent certificate requirement', () => {
   let component: RightMenuCardComponent
 
   beforeEach(() => {
+    ;(inject as unknown as jest.Mock).mockReturnValue({
+      getCdataForContent: jest.fn().mockReturnValue(null),
+    })
     component = new RightMenuCardComponent(
       { open: jest.fn() } as any,
       {} as any,
