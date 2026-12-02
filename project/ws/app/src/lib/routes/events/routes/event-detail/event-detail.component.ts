@@ -24,10 +24,10 @@ import { of } from 'rxjs'
 /* tslint:enable */
 
 @Component({
-    selector: 'ws-app-event-detail',
-    templateUrl: './event-detail.component.html',
-    styleUrls: ['./event-detail.component.scss'],
-    standalone: false
+  selector: 'ws-app-event-detail',
+  templateUrl: './event-detail.component.html',
+  styleUrls: ['./event-detail.component.scss'],
+  standalone: false
 })
 export class EventDetailComponent implements OnInit {
   @ViewChild('toastSuccess', { static: true }) toastSuccess!: ElementRef<any>
@@ -133,6 +133,11 @@ export class EventDetailComponent implements OnInit {
     }
     const type = String(resourceType).trim().toLowerCase()
     return types.some((item: unknown) => String(item).trim().toLowerCase() === type)
+  }
+
+  get isCertificateRequired(): boolean {
+    const certificateRequired = this.eventData?.certificateRequired
+    return typeof certificateRequired === 'string' && certificateRequired.trim().toLowerCase() === 'yes'
   }
 
   get isenrollFlow() {
