@@ -166,16 +166,12 @@ export class PublicWelcomeComponent implements OnInit, OnDestroy {
       // recaptchaReactive: new FormControl(null, [Validators.required]),
     })
     // tslint:enable
+    this.setupRegistrationForm()
   }
   ngOnInit() {
     if (!this.usr.isUpdateRequired) {
-      if (!this.configSvc || !this.configSvc.userProfileV2) {
-        this.fetch().then(() => {
-          this.router.navigate(['/page/home'])
-        })
-      } else {
-        this.router.navigate(['/page/home'])
-      }
+      // profile is already complete: nothing to fill here, open the home page
+      this.navigateToHome()
     } else {
       if (!this.configSvc || !this.configSvc.userProfileV2) {
         this.fetch().then(() => {
@@ -186,6 +182,11 @@ export class PublicWelcomeComponent implements OnInit, OnDestroy {
       }
     }
     // this.init()
+  }
+
+  // The form is created in init(), which can run after fetch() resolves (or not at all when the
+  // user is sent to the home page), so everything that reads registrationForm is set up here.
+  private setupRegistrationForm() {
     if (this.registrationForm) {
       const instanceConfig = this.configSvc.instanceConfig
       if (this.activatedRoute && this.activatedRoute.snapshot && this.activatedRoute.snapshot.data &&
@@ -201,8 +202,11 @@ export class PublicWelcomeComponent implements OnInit, OnDestroy {
         this.telemetryConfig = instanceConfig.telemetryConfig
         this.portalID = `${this.telemetryConfig.pdata.id}`
       }
+      this.onPhoneChange()
     }
-    this.onPhoneChange()
+  }
+  private navigateToHome() {
+    this.router.navigate(['/page/home'])
   }
 
   get typeValueStartCase() {
@@ -323,6 +327,10 @@ export class PublicWelcomeComponent implements OnInit, OnDestroy {
   signup() {
     this.disableBtn = true
     let req: any
+    // mobile control is disabled when the user already has a phone, and disabled controls are
+    // left out of form.value, so read the control directly (falling back to the profile phone)
+    const mobileCtrl = this.registrationForm.get('mobile')
+    const phone = (mobileCtrl && mobileCtrl.value) || _.get(this.usr, 'phone') || ''
     if (this.heirarchyObject) {
       req = {
         request: {
@@ -330,7 +338,7 @@ export class PublicWelcomeComponent implements OnInit, OnDestroy {
           firstName: this.registrationForm.value.firstname || '',
           // lastName: this.registrationForm.value.lastname || '',
           group: this.registrationForm.value.group || '',
-          phone: `${this.registrationForm.value.mobile}` || '',
+          phone: `${phone}`,
           orgName: this.heirarchyObject.orgName,
           channel: this.heirarchyObject.channel || '',
           sbOrgId: this.heirarchyObject.sbOrgId,
@@ -347,7 +355,7 @@ export class PublicWelcomeComponent implements OnInit, OnDestroy {
         this.disableBtn = false
         this.configSvc.updateGlobalProfile(true)
         // this.router.navigate(['/app/setup'])
-        this.router.navigate(['/page/home'])
+        this.navigateToHome()
       },
       (err: any) => {
         this.disableBtn = false
