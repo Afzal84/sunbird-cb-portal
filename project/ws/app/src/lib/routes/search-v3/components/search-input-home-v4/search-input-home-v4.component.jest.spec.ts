@@ -509,8 +509,25 @@ describe('SearchInputHomeV4Component (No TestBed)', () => {
         { type: 'click', id: 'search', pageid: '/app/globalsearch' },
         { id: 'AI', type: 'search-query-corrected', rollup: { l1: 'ai' } },
         'Search',
-        [SearchCategory.Courses, SearchCategory.Events],
+        ['content', 'events'],
         [{ id: 'journey-1', type: 'global-search' }],
+      )
+    })
+
+    it('maps every category to its pill-name telemetry tag', async () => {
+      jest.spyOn(component, 'updateQuery').mockResolvedValue(undefined)
+      component.selectedSearchCategory.set([
+        SearchCategory.Courses,
+        SearchCategory.Events,
+        SearchCategory.People,
+        SearchCategory.ExternalContents,
+        SearchCategory.Communities,
+        SearchCategory.Resources,
+      ])
+      component.queryControl.setValue('java')
+      await component.submitSearch()
+      expect(mockTelemetrySvc.raiseInteractWithEnv.mock.calls[0][3]).toEqual(
+        ['content', 'events', 'people', 'marketplace', 'communities', 'amrit-gyaan-kosh']
       )
     })
 
