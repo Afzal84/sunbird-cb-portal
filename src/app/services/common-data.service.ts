@@ -69,7 +69,13 @@ export class CommonDataService {
       && this.domainConfSvc.isConfigEnabled('components.dialogs', dialogKey)
   }
 
-  mandatoryDetails(isPlayer: boolean) {
+  // url: the url the navigation ended on (NavigationEnd.urlAfterRedirects); falls back to router.url
+  private isWelcomeRoute(url?: string): boolean {
+    const path = ((url || (this.router && this.router.url)) || '').split(/[?#]/)[0].replace(/\/+$/, '')
+    return path === '/public/welcome'
+  }
+
+  mandatoryDetails(isPlayer: boolean, currentUrl?: string) {
     if (!this.isDialogEnabled('profileVerification')) {
       // skip the verification dialog but keep the downstream org/custom-field
       // checks and mandatory-notification flow running
@@ -88,6 +94,11 @@ export class CommonDataService {
     const diffDays = diffMs / (1000 * 60 * 60 * 24)
 
     if ((diffDays && diffDays > 90) || userProfileUpdateDate === null) {
+      // first-time (parichay) users land on /public/welcome to complete registration: no popup
+      // there. Every other route keeps the existing behaviour, so it shows once they move on
+      if (this.isWelcomeRoute(currentUrl)) {
+        return
+      }
       const userData = {
         ...this.configSvc?.userProfile,
         mobile: this.configSvc.unMappedUser?.profileDetails?.personalDetails?.mobile || '',

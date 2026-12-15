@@ -547,6 +547,7 @@ export class ProfileViewV2Component implements OnInit, AfterViewInit, OnDestroy 
       })
       this.profileData = _.get(data, 'profile.data', {})
       this.profesionalDetails['userId'] = _.get(data, 'profile.userId', '')
+      this.profesionalDetails['channel'] = _.get(this.profileData, 'channel', '')
       this.orgId = _.get(data, 'profile.data.rootOrgId', _.get(data, 'profile.data.profileDetails.rootOrgId', ''))
       this.profileCompletionPercentage = _.get(data, 'profile.data.profileCompletionPercentage', 0)
       this.patchProfileDetails()

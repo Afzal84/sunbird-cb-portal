@@ -160,9 +160,7 @@ export class TransferRequestComponent implements OnInit, OnDestroy {
       this.transferRequestForm.controls.designation.setValue(this.data.portalProfile.professionalDetails[0].designation || '')
     }
 
-    if (this.data.portalProfile.employmentDetails) {
-      this.currentOrg = this.data.portalProfile.employmentDetails?.departmentName || ''
-    }
+    this.currentOrg = this.data.portalProfile.channel || this.data.portalProfile.professionalDetails?.[0]?.name || ''
     // Get the login user's root org ID for filtering
     if (this.configService?.unMappedUser &&
       this.configService?.unMappedUser?.rootOrg &&

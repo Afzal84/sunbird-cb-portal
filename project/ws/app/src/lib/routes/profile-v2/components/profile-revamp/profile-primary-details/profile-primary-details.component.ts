@@ -189,63 +189,37 @@ export class ProfilePrimaryDetailsComponent implements OnInit {
   }
 
   get showGroupPending(): boolean {
-    if (
+    return (
+      !!this.unVerifiedObj.group &&
       this.groupApprovedTime < this.unVerifiedObj.groupRequestTime &&
-      this.rejectedFields.groupRejectionTime < this.unVerifiedObj.groupRequestTime &&
-      this.unVerifiedObj.group
-    ) {
-      if ((this.unVerifiedObj.groupRequestTime + 100) < this.rejectedFields.designationRejectionTime ||
-        (this.unVerifiedObj.groupRequestTime + 100) < this.unVerifiedObj.designationRequestTime) {
-        return false
-      }
-      return true
-    }
-    return false
+      this.rejectedFields.groupRejectionTime < this.unVerifiedObj.groupRequestTime
+    )
   }
 
   get showGroupRejection(): boolean {
-    if (
+    return (
+      !!this.rejectedFields.group &&
       this.groupApprovedTime < this.rejectedFields.groupRejectionTime &&
       this.unVerifiedObj.groupRequestTime < this.rejectedFields.groupRejectionTime &&
-      this.rejectedFields.group
-    ) {
-      if ((this.rejectedFields.groupRejectionTime + 100) < this.rejectedFields.designationRejectionTime ||
-        (this.rejectedFields.groupRejectionTime + 100) < this.unVerifiedObj.designationRequestTime) {
-        return false
-      }
-      return true
-    }
-    return false
+      this.unVerifiedObj.designationRequestTime < this.rejectedFields.groupRejectionTime
+    )
   }
 
   get showDesignationPending(): boolean {
-    if (
+    return (
+      !!this.unVerifiedObj.designation &&
       this.designationApprovedTime < this.unVerifiedObj.designationRequestTime &&
-      this.rejectedFields.designationRejectionTime < this.unVerifiedObj.designationRequestTime &&
-      this.unVerifiedObj.designation
-    ) {
-      if ((this.unVerifiedObj.designationRequestTime + 100) < this.rejectedFields.groupRejectionTime ||
-        (this.unVerifiedObj.designationRequestTime + 100) < this.unVerifiedObj.groupRequestTime) {
-        return false
-      }
-      return true
-    }
-    return false
+      this.rejectedFields.designationRejectionTime < this.unVerifiedObj.designationRequestTime
+    )
   }
 
   get showDesignationRejection(): boolean {
-    if (
+    return (
+      !!this.rejectedFields.designation &&
       this.designationApprovedTime < this.rejectedFields.designationRejectionTime &&
       this.unVerifiedObj.designationRequestTime < this.rejectedFields.designationRejectionTime &&
-      this.rejectedFields.designation
-    ) {
-      if ((this.rejectedFields.designationRejectionTime + 100) < this.rejectedFields.groupRejectionTime ||
-        (this.rejectedFields.designationRejectionTime + 100) < this.unVerifiedObj.groupRequestTime) {
-        return false
-      }
-      return true
-    }
-    return false
+      this.unVerifiedObj.groupRequestTime < this.rejectedFields.designationRejectionTime
+    )
   }
 
   viewReason(comments: string) {
