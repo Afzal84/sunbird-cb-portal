@@ -175,6 +175,9 @@ const routes: Routes = [
     // AppTocLibModule (via PublicTocModule) provides PipeContentRoutePipe.
     // The root-provided instance cannot resolve that pipe and crashes with NG0201.
     AppTocResolverService,
+    // the /public/welcome route resolves `group` with this; it is otherwise provided only by
+    // PublicSignupModule (lazy /public/signup), so without it here the welcome route fails with NG0201
+    AppPublicGroupResolverService,
   ],
 })
 export class RoutePublicModule { }

@@ -273,11 +273,14 @@ describe('InitService', () => {
       expect(http.get).toHaveBeenCalledWith('/profile/id1')
     })
 
-    it('skips the global config on public routes and loads the welcome page profile', async () => {
+    it('loads authenticated form config and profile on the welcome route', async () => {
+      const user = fullProfile()
+      routes['/profile'] = { result: { response: user } }
       setUrl('/public/welcome')
       await service.init()
-      expect(formConfigSvc.getForm).not.toHaveBeenCalled()
-      expect(http.get).toHaveBeenCalledWith('/base/application.config.json')
+      expect(formConfigSvc.getForm).toHaveBeenCalledWith(user, 'portal', 'global-web', 2)
+      expect(formConfigSvc.getForm).toHaveBeenCalledWith(user, 'portal', 'application-config-web', 2)
+      expect(http.get).not.toHaveBeenCalledWith('/base/application.config.json')
       expect(http.get).toHaveBeenCalledWith('/profile')
     })
 

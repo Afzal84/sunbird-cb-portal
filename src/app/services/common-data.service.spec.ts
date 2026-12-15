@@ -199,6 +199,37 @@ describe('CommonDataService', () => {
       expect(mockDialog.open).toHaveBeenCalled()
     })
 
+    it.each(['/public/welcome', '/public/welcome/', '/public/welcome?code=abc'])(
+      'should not open the dialog on the welcome page (%s)', (url: string) => {
+        mockConfigSvc.unMappedUser.profileDetails.personalDetails.lastProfileVerificationPromptDate = null
+        mockRouter.url = url
+
+        service.mandatoryDetails(false)
+
+        expect(mockDialog.open).not.toHaveBeenCalled()
+      })
+
+    it.each(['/page/home', '/app/person-profile/me', '/public/welcome-back'])(
+      'should still open the dialog on other routes (%s)', (url: string) => {
+        mockConfigSvc.unMappedUser.profileDetails.personalDetails.lastProfileVerificationPromptDate = null
+        mockRouter.url = url
+        mockDialog.open.mockReturnValue({ afterClosed: () => of(null), close: jest.fn() })
+
+        service.mandatoryDetails(false)
+
+        expect(mockDialog.open).toHaveBeenCalled()
+      })
+
+    it('should use the navigated url over router.url when deciding on the welcome page', () => {
+      mockConfigSvc.unMappedUser.profileDetails.personalDetails.lastProfileVerificationPromptDate = null
+      mockRouter.url = '/public/welcome'
+      mockDialog.open.mockReturnValue({ afterClosed: () => of(null), close: jest.fn() })
+
+      service.mandatoryDetails(false, '/page/home')
+
+      expect(mockDialog.open).toHaveBeenCalled()
+    })
+
     it('should navigate to the mandatory section and close the dialog when the result action is update', () => {
       mockConfigSvc.unMappedUser.profileDetails.personalDetails.lastProfileVerificationPromptDate = null
       const dialogRefClose = jest.fn()
