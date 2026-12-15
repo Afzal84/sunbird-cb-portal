@@ -140,6 +140,11 @@ export class EventDetailComponent implements OnInit {
     return typeof certificateRequired === 'string' && certificateRequired.trim().toLowerCase() === 'yes'
   }
 
+  get showCertificate(): boolean {
+    return !!(this.enrolledEvent && this.enrolledEvent.certificateObj && this.enrolledEvent.certificateObj.certId)
+      || this.isCertificateRequired
+  }
+
   get isenrollFlow() {
     if (this.eventData && this.enrollFlowItems && this.enrollFlowItems.length) {
       return this.eventData.resourceType && this.enrollFlowItems.includes(this.eventData.resourceType)
