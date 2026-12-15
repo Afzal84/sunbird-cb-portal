@@ -243,6 +243,20 @@ describe('ProfilePrimaryDetailsComponent (Jest, no TestBed)', () => {
 
       expect(component.showDesignationRejection).toBe(false)
     })
+
+    it('should show both group and designation as pending when submitted together in a transfer request with a small timestamp gap', () => {
+      component.groupApprovedTime = 0
+      component.designationApprovedTime = 0
+      component.unVerifiedObj.group = 'Group D'
+      component.unVerifiedObj.groupRequestTime = 1796794154548
+      component.unVerifiedObj.designation = 'Deputy Advocate'
+      component.unVerifiedObj.designationRequestTime = 1796794154404
+      component.rejectedFields.groupRejectionTime = 0
+      component.rejectedFields.designationRejectionTime = 0
+
+      expect(component.showGroupPending).toBe(true)
+      expect(component.showDesignationPending).toBe(true)
+    })
   })
 
   it('should open rejection reason dialog in viewReason', () => {

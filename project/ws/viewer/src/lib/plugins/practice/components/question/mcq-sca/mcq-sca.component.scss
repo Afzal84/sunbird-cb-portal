@@ -40,6 +40,29 @@
     word-wrap: break-word;
 }
 
+.quiz-radio-button.mat-mdc-radio-button {
+    position: relative;
+    cursor: pointer;
+
+    .mdc-form-field > label {
+        cursor: pointer;
+
+        &::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+        }
+
+        // keep interactive media/links inside option HTML usable above the overlay
+        video,
+        audio,
+        a {
+            position: relative;
+            z-index: 1;
+        }
+    }
+}
+
 
 
 

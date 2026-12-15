@@ -231,7 +231,10 @@ export class InitService {
     //  - skip the protected global-config form call
     //  - application-config is loaded from the static json (form read only on normal routes)
     const href = window.location.href
-    const isPublicPreviewOrCreator = href.includes('/public/')
+    // /public/welcome is the authenticated Parichay onboarding callback (it already uses the
+    // session environment and profile reads below), so it must load the logged-in form config.
+    const isAuthenticatedWelcome = window.location.pathname.replace(/\/+$/, '') === '/public/welcome'
+    const isPublicPreviewOrCreator = (href.includes('/public/') && !isAuthenticatedWelcome)
       || href.includes('&preview=true')
       || href.includes('editMode=true')
       || window.location.href.includes('/helpcenter')
