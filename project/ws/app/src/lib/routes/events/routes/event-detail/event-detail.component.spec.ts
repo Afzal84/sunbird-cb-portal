@@ -659,4 +659,27 @@ describe('EventDetailComponent', () => {
       expect(component.isCertificateRequired).toBe(false)
     })
   })
+
+  describe('showCertificate', () => {
+    it('shows an issued certificate even when certificateRequired is missing', () => {
+      component.eventData = {}
+      component.enrolledEvent = { certificateObj: { certId: 'cert-1', certData: '' } }
+
+      expect(component.showCertificate).toBe(true)
+    })
+
+    it('shows when the event requires a certificate', () => {
+      component.eventData = { certificateRequired: 'Yes' }
+      component.enrolledEvent = {}
+
+      expect(component.showCertificate).toBe(true)
+    })
+
+    it('hides when no certificate is issued and none is required', () => {
+      component.eventData = { certificateRequired: 'No' }
+      component.enrolledEvent = {}
+
+      expect(component.showCertificate).toBe(false)
+    })
+  })
 })
