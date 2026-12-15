@@ -5,16 +5,14 @@
 }
 
 .certificate-banner-image {
-    height: 30rem;
-    display: flex;
-    width: auto;
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    // Cap the height so the certificate fits at any browser zoom level (125%, 150%, ...)
+    max-height: min(30rem, calc(100vh - 14rem));
+    object-fit: contain;
     margin: 0px auto;
-
-    @include breakpoint-lt-l {
-        width: 100%;
-        height: auto;
-        flex: 1;
-    }
 }
 
 .certificate-img-box {
@@ -27,7 +25,7 @@
 .certificate-img-content {
     overflow: hidden;
     height: auto;
-    width: fit-content;
+    width: 100%;
     margin: auto;
 }
 

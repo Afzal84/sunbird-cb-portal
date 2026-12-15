@@ -325,8 +325,10 @@ export class AdivaniTranslationService {
     if (!node.isConnected || node.nodeValue !== expected) {
       return
     }
-    const leadingWhitespace = (originalText.match(/^\s*/) || [''])[0]
-    const trailingWhitespace = (originalText.match(/\s*$/) || [''])[0]
+    const trimmedStart = originalText.trimStart()
+    const leadingWhitespace = originalText.slice(0, originalText.length - trimmedStart.length)
+    const trimmedEnd = originalText.trimEnd()
+    const trailingWhitespace = originalText.slice(trimmedEnd.length)
     const value = leadingWhitespace + translated + trailingWhitespace
     node.nodeValue = value
     this.writtenTextMap.set(node, value)
