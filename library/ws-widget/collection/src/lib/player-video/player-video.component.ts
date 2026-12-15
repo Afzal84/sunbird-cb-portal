@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ElementRef, HostBinding, Input, OnDestroy, OnInit, ViewChild } from '@angular/core'
+import { AfterViewInit, Component, ElementRef, HostBinding, Input, NgZone, OnDestroy, OnInit, ViewChild } from '@angular/core'
 import { ActivatedRoute } from '@angular/router'
 import { NsWidgetResolver, WidgetBaseComponent } from '@sunbird-cb/resolver'
 import { EventService } from '@sunbird-cb/utils-v2'
@@ -17,6 +17,14 @@ import { ViewerUtilService } from '@sunbird-cb/toc'
 import { AppTocService } from '@sunbird-cb/toc'
 import { Subscription } from 'rxjs'
 import 'videojs-hls-quality-selector'
+const vhsConfig = (videoJs as any).Vhs
+if (vhsConfig) {
+  vhsConfig.GOAL_BUFFER_LENGTH = 30
+  vhsConfig.MAX_GOAL_BUFFER_LENGTH = 60
+  vhsConfig.BUFFER_LOW_WATER_LINE = 10
+  vhsConfig.MAX_BUFFER_LOW_WATER_LINE = 20
+}
+
 const videoJsOptions: videoJs.PlayerOptions = {
   controls: true,
   autoplay: true,
@@ -27,8 +35,13 @@ const videoJsOptions: videoJs.PlayerOptions = {
   playbackRates: [1, 1.5],
   poster: '',
   html5: {
-    hls: {
+    vhs: {
       overrideNative: true,
+      enableLowInitialPlaylist: true,
+      bandwidth: 1500000,
+      useBandwidthFromLocalStorage: true,
+      experimentalBufferBasedABR: true,
+      limitRenditionByPlayerDimensions: true,
     },
     nativeVideoTracks: false,
     nativeAudioTracks: false,
@@ -37,7 +50,7 @@ const videoJsOptions: videoJs.PlayerOptions = {
   nativeControlsForTouch: false,
   plugins: {
     hlsQualitySelector: {
-      displayCurrentQuality: true, // ✅ Show current quality in the menu
+      displayCurrentQuality: true,
     },
   },
 
@@ -90,7 +103,8 @@ export class PlayerVideoComponent extends WidgetBaseComponent
     private contentSvc: WidgetContentService,
     private viewerSvc: ViewerUtilService,
     private activatedRoute: ActivatedRoute,
-    private appTocService: AppTocService
+    private appTocService: AppTocService,
+    private ngZone: NgZone
   ) {
     super()
   }
@@ -124,14 +138,16 @@ export class PlayerVideoComponent extends WidgetBaseComponent
           this.realvideoTag.nativeElement.muted = false
           this.realvideoTag.nativeElement.play()
         }
-        this.playerInitObj?.player.on('timeupdate', () => {
-          if (endTime && parseInt(this.playerInitObj?.player.currentTime()) >= parseInt(endTime)) {
-            this.playerInitObj?.player.pause()
-            setTimeout(() => {
-              endTime = this.playerInitObj?.player.duration()
-            }, 0)
+        this.ngZone.runOutsideAngular(() => {
+          this.playerInitObj?.player.on('timeupdate', () => {
+            if (endTime && parseInt(this.playerInitObj?.player.currentTime()) >= parseInt(endTime)) {
+              this.playerInitObj?.player.pause()
+              setTimeout(() => {
+                endTime = this.playerInitObj?.player.duration()
+              }, 0)
 
-          }
+            }
+          })
         })
       } else {
         // handler for video tag - safari case
@@ -265,7 +281,7 @@ export class PlayerVideoComponent extends WidgetBaseComponent
     videoElement.onended = null
 
     // Set new handler
-    videoElement.onended = () => {
+    videoElement.onended = () => this.ngZone.run(() => {
       console.log('Video ended, showing autoplay overlay if enabled')
       this.videoEnd = true
       if (this.widgetData && this.widgetData.hideUpNext) {
@@ -297,7 +313,7 @@ export class PlayerVideoComponent extends WidgetBaseComponent
         }
         counter = counter + 1
       }, 1000)
-    }
+    })
     console.log('DEBUG: Autoplay handler attached to video element')
   }
 
@@ -514,16 +530,16 @@ export class PlayerVideoComponent extends WidgetBaseComponent
     if (!this.widgetData.disableTelemetry && typeof (this.widgetData.disableTelemetry) !== 'undefined') {
       enableTelemetry = true
     }
-    const initObj = videoJsInitializer(
+    const initObj = this.ngZone.runOutsideAngular(() => videoJsInitializer(
       this.videoTag.nativeElement,
       {
         ...videoJsOptions,
         poster: this.widgetData.posterImage ? this.viewerSvc.getPublicUrl(this.widgetData.posterImage || '') : '',
         autoplay: this.widgetData.autoplay || false,
       },
-      dispatcher,
-      saveCLearning,
-      fireRProgress,
+      event => this.ngZone.run(() => dispatcher(event)),
+      data => this.ngZone.run(() => saveCLearning(data)),
+      (identifier, data) => this.ngZone.run(() => fireRProgress(identifier, data)),
       this.widgetData.passThroughData,
       ROOT_WIDGET_CONFIG.player.video,
       this.widgetData.resumePoint ? this.widgetData.resumePoint : 0,
@@ -532,7 +548,7 @@ export class PlayerVideoComponent extends WidgetBaseComponent
       this.widgetData.mimeType,
       this.widgetData.size,
 
-    )
+    ))
     this.playerInitObj = initObj
     this.player = initObj.player
 
@@ -1277,6 +1293,21 @@ export class PlayerVideoComponent extends WidgetBaseComponent
     }, 500)
   }
 
+  private applyPlayerSource(player: any, url: string) {
+    const normalize = (u: string) => {
+      try {
+        return new URL(u, window.location.href).href
+      } catch (e) {
+        return u
+      }
+    }
+    const target = normalize(url)
+    if (normalize(player.currentSrc() || '') === target) {
+      return
+    }
+    this.ngZone.runOutsideAngular(() => player.src(url))
+  }
+
   loadPlayerForSafariAndOtherBrowser(initObj: any, startTime: any, endTime: any) {
     let tracks = initObj.player.textTracks()
     this.setupSubtitleTextSettingsPersistence(initObj)
@@ -1387,10 +1418,10 @@ export class PlayerVideoComponent extends WidgetBaseComponent
 
       // initObj.player.src(this.viewerSvc.getCdnUrl(this.widgetData.url))
       if (this.widgetData && this.widgetData.streamingUrl) {
-        initObj.player.src(this.widgetData.streamingUrl)
+        this.applyPlayerSource(initObj.player, this.widgetData.streamingUrl)
         //this.videoUrl = this.widgetData.streamingUrl
       } else {
-        initObj.player.src(this.viewerSvc.getCdnUrl(this.widgetData.url))
+        this.applyPlayerSource(initObj.player, this.viewerSvc.getCdnUrl(this.widgetData.url))
         this.videoUrl = this.widgetData.url
       }
 
@@ -1410,10 +1441,12 @@ export class PlayerVideoComponent extends WidgetBaseComponent
         }, 0)
 
         // initObj.player.play();
-        initObj.player.on('timeupdate', () => {
-          if (endTime && initObj.player.currentTime() >= endTime) {
-            initObj.player.pause()
-          }
+        this.ngZone.runOutsideAngular(() => {
+          initObj.player.on('timeupdate', () => {
+            if (endTime && initObj.player.currentTime() >= endTime) {
+              initObj.player.pause()
+            }
+          })
         })
       }
 

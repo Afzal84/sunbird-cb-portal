@@ -748,11 +748,11 @@ describe('LearnSearchComponent (No TestBed)', () => {
       expect(mockSearchJourneySvc.setClickedContent).toHaveBeenCalledWith('ext-1')
     })
 
-    it('does not record a journey click outside global search', () => {
+    it('records the clicked content as the search journey content outside global search (explore content)', () => {
       const component = createComponent({})
       component.isGlobalSearch.set(false)
       component.applyTelemetry({ identifier: 'c1' }, 0, component.resultCardCategory.Courses)
-      expect(mockSearchJourneySvc.setClickedContent).not.toHaveBeenCalled()
+      expect(mockSearchJourneySvc.setClickedContent).toHaveBeenCalledWith('c1')
     })
   })
 

@@ -67,6 +67,7 @@ import { trigger, style, animate, transition } from '@angular/animations'
 import { DialogBoxComponent } from '../dialog-box/dialog-box.component'
 import { isKarmaWalletTourSnoozed } from '../app-tour/karma-wallet-tour-snooze'
 import * as _ from 'lodash'
+import { SearchCategory, SearchCategoryTelemetryTag } from '@ws/app/src/lib/routes/search-v3/models/search-v3.model'
 
 // Anchor on the "Achievement" heading in profile-view-v2, scrolled to from the bottom nav
 const ACHIEVEMENT_SECTION_ID = 'achievement-section'
@@ -670,7 +671,11 @@ export class RootComponent implements OnInit, AfterViewInit, AfterViewChecked {
         type: isCorrected ? 'search-query-corrected' : 'search-query-not-corrected',
         rollup: { l1: actualQuery },
       },
-      tags: queryParams.category ? queryParams.category.split(',') : [],
+      tags: queryParams.category
+        ? queryParams.category.split(',').map(
+          (category: string) => SearchCategoryTelemetryTag[category as SearchCategory] || category
+        )
+        : [],
       edata: { type: 'page' },
       cdata: [this.searchJourneySvc.getCdata()],
     }

@@ -374,6 +374,7 @@ export class LearnSearchComponent implements OnInit, OnChanges, OnDestroy {
       return
     }
     if (!this.isGlobalSearch()) {
+      this.searchJourneySvc.setClickedContent(content.identifier || content.contentId || '')
       this.events.raiseInteractTelemetry(
         {
           type: 'click',

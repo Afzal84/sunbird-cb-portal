@@ -32,6 +32,7 @@ import { GbSearchService } from '../../services/gb-search.service'
 import {
   FacetType,
   SearchCategory,
+  SearchCategoryTelemetryTag,
   SearchCommunitiesRequest,
   SearchEventfacet,
   SearchEventFields,
@@ -319,7 +320,9 @@ export class SearchInputHomeV4Component implements OnInit, OnDestroy {
         rollup: { l1: query },
       },
       'Search',
-      this.selectedSearchCategory(),
+      this.selectedSearchCategory().map(
+        (category) => SearchCategoryTelemetryTag[category as SearchCategory] || category
+      ),
       [this.searchJourneySvc.getCdata()],
     )
   }

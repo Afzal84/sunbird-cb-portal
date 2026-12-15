@@ -1169,6 +1169,18 @@ describe('RootComponent', () => {
       }, 'Course')
     })
 
+    it('should map search categories to their pill-name tags in the search impression', () => {
+      mockRoute.snapshot.root.firstChild = { data: { pageKey: 'globalsearch' }, firstChild: null }
+      mockRoute.snapshot.queryParams = {
+        q: 'java',
+        category: 'courses,events,peoples,external-contents,communities,resources',
+      }
+      emitEnd('/app/globalsearch')
+      expect(mockTelemetrySvc.impression.mock.calls[0][0].tags).toEqual(
+        ['content', 'events', 'people', 'marketplace', 'communities', 'amrit-gyaan-kosh']
+      )
+    })
+
     it('should raise a search impression for an uncorrected query without categories', () => {
       mockRoute.snapshot.root.firstChild = { data: { pageKey: 'globalsearch' }, firstChild: null }
       mockRoute.snapshot.queryParams = { q: 'java' }

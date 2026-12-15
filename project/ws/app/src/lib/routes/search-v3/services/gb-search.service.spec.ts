@@ -325,7 +325,7 @@ describe('GbSearchService (No TestBed)', () => {
       const req = new SearchV4Request([])
       await service.searchResource(req, SearchJourneySection.AmritGyanKosh)
       const [, body] = mockHttp.post.mock.calls[0]
-      expect(body.request.cdata).toEqual({ id: 'search-id', type: 'global-search-amrit-gyam-kosh' })
+      expect(body.request.cdata).toEqual({ id: 'search-id', type: 'global-search-amrit-gyaan-kosh' })
     })
 
     it('should resolve null when url is not configured', async () => {
